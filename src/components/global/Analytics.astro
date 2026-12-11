@@ -12,12 +12,17 @@
 //   PUBLIC_GTM_ID          GTM-XXXXXXX     Tag Manager, tags managed in the UI
 //   PUBLIC_GA4_ID          G-XXXXXXXXXX    GA4 directly, no Tag Manager
 //   PUBLIC_PLAUSIBLE_DOMAIN ristotoldsep.eu  Plausible, paid, no cookie banner
+//   PUBLIC_UMAMI_WEBSITE_ID <uuid>          Umami Cloud, free, no cookie banner
+//
+// Umami is set in netlify.toml for the production context only, and
+// data-domains keeps any other host from reporting even if a build leaks it.
 //
 // GTM and GA4 set cookies, so an EU visitor needs a consent mechanism. Consent
 // Mode is configured inside the GTM container rather than here.
 const gtmId = import.meta.env.PUBLIC_GTM_ID;
 const ga4Id = import.meta.env.PUBLIC_GA4_ID;
 const plausibleDomain = import.meta.env.PUBLIC_PLAUSIBLE_DOMAIN;
+const umamiId = import.meta.env.PUBLIC_UMAMI_WEBSITE_ID;
 const enabled = import.meta.env.PROD;
 ---
 {enabled && gtmId && (
@@ -49,4 +54,32 @@ const enabled = import.meta.env.PROD;
 
 {enabled && plausibleDomain && (
   <script is:inline defer data-domain={plausibleDomain} src="https://plausible.io/js/script.js"></script>
+)}
+
+{enabled && umamiId && (
+  <Fragment>
+    <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={umamiId} data-domains="ristotoldsep.eu"></script>
+    <script is:inline>
+      (function () {
+        function track(name, data) {
+          if (window.umami) window.umami.track(name, data);
+        }
+
+        document.addEventListener('click', function (e) {
+          var link = e.target.closest && e.target.closest('a[href]');
+          if (!link) return;
+          var href = link.getAttribute('href');
+          if (href.indexOf('mailto:') === 0) return track('Email click', { page: location.pathname });
+          if (href.indexOf('tel:') === 0) return track('Phone click', { page: location.pathname });
+          if (link.hostname && link.hostname !== location.hostname && /^https?:$/.test(link.protocol)) {
+            track('Outbound link', { host: link.hostname, page: location.pathname });
+          }
+        });
+
+        document.addEventListener('submit', function (e) {
+          if (e.target.id === 'contact-form') track('Contact form', { page: location.pathname });
+        });
+      })();
+    </script>
+  </Fragment>
 )}

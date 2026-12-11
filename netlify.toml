@@ -5,6 +5,11 @@
 [build.environment]
   NODE_VERSION = "20"
 
+# Umami Cloud (EU region). Production only, so deploy previews never report.
+# The id is public: it ships in every page's HTML anyway.
+[context.production.environment]
+  PUBLIC_UMAMI_WEBSITE_ID = "b37f493a-9990-428d-972a-20d58604659f"
+
 # Let the edge serve the HTML instead of revalidating it every time.
 #
 # Without this, Netlify's CDN answered `fwd=miss` on every single request for
